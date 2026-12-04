@@ -10,7 +10,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/SabakiHQ/gametree.git"
+    "url": "git+https://github.com/SabakiHQ/immutable-gametree.git"
   },
   "keywords": [
     "sgf",
@@ -26,9 +26,9 @@
   "author": "Yichuan Shen",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/SabakiHQ/gametree/issues"
+    "url": "https://github.com/SabakiHQ/immutable-gametree/issues"
   },
-  "homepage": "https://github.com/SabakiHQ/gametree#readme",
+  "homepage": "https://github.com/SabakiHQ/immutable-gametree#readme",
   "prettier": {
     "semi": false,
     "singleQuote": true,
