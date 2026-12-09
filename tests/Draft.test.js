@@ -27,6 +27,46 @@ test('appendNode should merge nodes according to merge function', () => {
   assert.equal([...newTree.listNodes()].length, [...tree.listNodes()].length)
 })
 
+test('an alias from a merge should stay out of the tree the draft is based on', () => {
+  let newTree = tree.mutate((draft) => {
+    draft.UNSAFE_appendNodeWithId(draft.root.id, 'alias', {B: ['dd']})
+  })
+
+  let newerTree = newTree.mutate((draft) => {
+    draft.addToProperty(childId1, 'MA', 'aa')
+  })
+
+  assert.equal(newTree.get('alias').id, id1)
+  assert.equal(newerTree.get('alias').id, id1)
+  assert.equal(tree.get('alias'), null)
+})
+
+test('a node can be addressed by its alias', () => {
+  let results
+
+  let newTree = tree.mutate((draft) => {
+    // Merges with childId2
+    draft.UNSAFE_appendNodeWithId(id1, 'alias', {W: ['qd']})
+
+    let newId = draft.appendNode('alias', {B: ['aa']})
+
+    results = [
+      draft.get(newId).parentId,
+      draft.shiftNode('alias', 'main'),
+      draft.removeNode('alias'),
+      draft.get('alias'),
+      draft.get(childId2),
+      draft.get(newId),
+    ]
+  })
+
+  assert.deepEqual(results, [childId2, 0, true, null, null, null])
+  assert.deepEqual(
+    newTree.get(id1).children.map((x) => x.id),
+    [childId1, childId3],
+  )
+})
+
 test('appendNode should respect disableMerging option', () => {
   let newId
   let newTree = tree.mutate((draft) => {
