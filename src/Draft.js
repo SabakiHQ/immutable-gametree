@@ -22,22 +22,41 @@ class Draft {
       return null
     }
 
-    let nodeCopy = {
-      ...node,
-      data: {...node.data},
-      children: [...node.children],
+    // The node and its ancestors that haven't been copied yet
+
+    let originals = []
+
+    while (node != null && !this._nodeCache.has(node.id)) {
+      originals.push(node)
+      node = this.base.get(node.parentId)
     }
 
-    if (node.parentId != null) {
-      let parentCopy = this.get(node.parentId)
-      let childIndex = parentCopy.children.findIndex((child) => child.id === id)
-      if (childIndex >= 0) parentCopy.children[childIndex] = nodeCopy
+    // Copy them from the top, so that every copy can replace its original in
+    // the copy of its parent
+
+    let copy = node == null ? null : this._nodeCache.get(node.id)
+
+    for (let original of originals.reverse()) {
+      let parentCopy = copy
+
+      copy = {
+        ...original,
+        data: {...original.data},
+        children: [...original.children],
+      }
+
+      if (parentCopy != null) {
+        let index = parentCopy.children.findIndex(
+          (child) => child.id === original.id,
+        )
+        if (index >= 0) parentCopy.children[index] = copy
+      }
+
+      this._nodeCache.set(original.id, copy)
+      if (this.root.id === original.id) this.root = copy
     }
 
-    this._nodeCache.set(id, nodeCopy)
-    if (this.root.id === id) this.root = nodeCopy
-
-    return nodeCopy
+    return copy
   }
 
   // Marks a subtree as gone, except for the subtree of the node `keepId`.

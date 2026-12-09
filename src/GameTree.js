@@ -54,19 +54,21 @@ class GameTree {
     let node = this._nodeCache.get(id)
 
     if (node === undefined) {
-      let inner = (node) => {
-        this._nodeCache.set(node.id, node)
-        if (node.id === id) return node
+      let stack = [this.root]
 
-        for (let child of node.children) {
-          let result = inner(child)
-          if (result != null) return result
+      while (stack.length > 0) {
+        let candidate = stack.pop()
+        this._nodeCache.set(candidate.id, candidate)
+
+        if (candidate.id === id) {
+          node = candidate
+          break
         }
 
-        return null
+        for (let i = candidate.children.length - 1; i >= 0; i--) {
+          stack.push(candidate.children[i])
+        }
       }
-
-      node = inner(this.root)
     }
 
     if (node == null) {
@@ -122,31 +124,30 @@ class GameTree {
   navigate(id, step, currents) {
     let node = this.get(id)
 
-    if (node == null) return null
-    if (step === 0) return node
-    if (step < 0) return this.navigate(node.parentId, step + 1)
-
-    let nextId =
-      currents[node.id] != null
-        ? currents[node.id]
-        : node.children.length > 0
-          ? node.children[0].id
-          : null
-
-    if (nextId == null) return null
-    return this.navigate(nextId, step - 1, currents)
-  }
-
-  *listNodes() {
-    function* inner(node) {
-      yield node
-
-      for (let child of node.children) {
-        yield* inner(child)
+    for (let i = Math.abs(step); i > 0 && node != null; i--) {
+      if (step < 0) {
+        node = this.get(node.parentId)
+      } else if (currents[node.id] != null) {
+        node = this.get(currents[node.id])
+      } else {
+        node = node.children.length > 0 ? this.get(node.children[0].id) : null
       }
     }
 
-    yield* inner(this.root)
+    return node
+  }
+
+  *listNodes() {
+    let stack = [this.root]
+
+    while (stack.length > 0) {
+      let node = stack.pop()
+      yield node
+
+      for (let i = node.children.length - 1; i >= 0; i--) {
+        stack.push(node.children[i])
+      }
+    }
   }
 
   *listNodesHorizontally(startId, step) {
@@ -204,15 +205,15 @@ class GameTree {
   }
 
   *getSection(level) {
-    if (level < 0) return
-    if (level === 0) {
-      yield this.root
-      return
+    if (!Number.isInteger(level) || level < 0) return
+
+    let section = [this.root]
+
+    for (let i = 0; i < level && section.length > 0; i++) {
+      section = section.flatMap((node) => node.children)
     }
 
-    for (let parent of this.getSection(level - 1)) {
-      yield* parent.children
-    }
+    yield* section
   }
 
   getCurrentHeight(currents) {
@@ -232,33 +233,48 @@ class GameTree {
 
   getHeight() {
     if (this._heightCache == null) {
-      let inner = (node) => {
-        let max = 0
+      let height = 0
+      let section = [this.root]
 
-        for (let child of node.children) {
-          max = Math.max(max, inner(child))
-        }
-
-        return max + 1
+      while (section.length > 0) {
+        section = section.flatMap((node) => node.children)
+        height++
       }
 
-      this._heightCache = inner(this.root)
+      this._heightCache = height
     }
 
     return this._heightCache
   }
 
-  getStructureHash() {
-    if (this._structureHashCache == null) {
-      let hash = hasher.new()
+  // Hashes '[' + getValue(node) + ',' + the same for every child + ']'
+  _hash(getValue) {
+    let hash = hasher.new()
+    let result = null
+    let stack = [this.root]
 
-      let inner = (node) => {
-        hash('[' + JSON.stringify(node.id) + ',')
-        node.children.forEach(inner)
-        return hash(']')
+    while (stack.length > 0) {
+      let node = stack.pop()
+
+      if (node == null) {
+        result = hash(']')
+        continue
       }
 
-      this._structureHashCache = inner(this.root)
+      hash('[' + JSON.stringify(getValue(node)) + ',')
+      stack.push(null)
+
+      for (let i = node.children.length - 1; i >= 0; i--) {
+        stack.push(node.children[i])
+      }
+    }
+
+    return result
+  }
+
+  getStructureHash() {
+    if (this._structureHashCache == null) {
+      this._structureHashCache = this._hash((node) => node.id)
     }
 
     return (this._structureHashCache >>> 0) + ''
@@ -266,15 +282,7 @@ class GameTree {
 
   getHash() {
     if (this._hashCache == null) {
-      let hash = hasher.new()
-
-      let inner = (node) => {
-        hash('[' + JSON.stringify(node.data) + ',')
-        node.children.forEach(inner)
-        return hash(']')
-      }
-
-      this._hashCache = inner(this.root)
+      this._hashCache = this._hash((node) => node.data)
     }
 
     return (this._hashCache >>> 0) + ''

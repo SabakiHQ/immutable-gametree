@@ -269,6 +269,38 @@ test('getHeight method', () => {
   assert.equal(newTree.getHeight(), 5)
 })
 
+test('a long line should not exhaust the stack', () => {
+  let length = 20000
+  let last
+
+  let line = new GameTree().mutate((draft) => {
+    last = draft.root.id
+
+    for (let i = 0; i < length; i++) {
+      last = draft.appendNode(last, {B: ['dd']})
+    }
+  })
+
+  let cold = new GameTree({root: line.root})
+
+  assert.equal(cold.get(last).id, last)
+  assert.equal(cold.getHeight(), length + 1)
+  assert.equal(cold.getHash(), line.getHash())
+  assert.notEqual(cold.getHash(), cold.getStructureHash())
+  assert.equal([...line.listNodes()].length, length + 1)
+  assert.deepEqual([...line.getSection(length)], [line.get(last)])
+  assert.equal(line.navigate(line.root.id, length, {}), line.get(last))
+  assert.equal(line.navigate(last, -length, {}), line.root)
+
+  let longer = line.mutate((draft) => {
+    draft.appendNode(last, {W: ['qq']})
+  })
+
+  assert.equal(longer.getHeight(), length + 2)
+  assert.equal(longer.get(last).children.length, 1)
+  assert.equal(line.get(last).children.length, 0)
+})
+
 test('getStructureHash method', () => {
   let hash = tree.getStructureHash()
 
