@@ -3,6 +3,9 @@
   "version": "1.9.4",
   "description": "An immutable game tree data type.",
   "main": "./src/main.js",
+  "files": [
+    "src"
+  ],
   "scripts": {
     "test": "node --test --test-timeout=60000 --experimental-test-coverage --test-coverage-include=\"src/**\" \"tests/*.test.js\"",
     "format": "prettier \"**/*.{md,js}\" --write",
