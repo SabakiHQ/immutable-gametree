@@ -4,7 +4,7 @@
   "description": "An immutable game tree data type.",
   "main": "./src/main.js",
   "scripts": {
-    "test": "tap --allow-incomplete-coverage tests/*.test.js",
+    "test": "node --test --test-timeout=60000 --experimental-test-coverage --test-coverage-include=\"src/**\" \"tests/*.test.js\"",
     "format": "prettier \"**/*.{md,js}\" --write",
     "format-check": "prettier \"**/*.{md,js}\" --check",
     "format-watch": "onchange \"**/*.{md,js}\" -- prettier {{changed}} --write"
@@ -38,7 +38,6 @@
   },
   "devDependencies": {
     "onchange": "^7.1.0",
-    "prettier": "3.9.6",
-    "tap": "^21.7.4"
+    "prettier": "3.9.6"
   }
 }

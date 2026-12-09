@@ -1,35 +1,32 @@
-const t = require('tap')
+const {test} = require('node:test')
+const assert = require('node:assert/strict')
 const {tree, id1, childId1, childId2, childId3} = require('./data')
 
-t.test('appendNode operation', (t) => {
+test('appendNode operation', () => {
   let newTree = tree.mutate((draft) => {
     draft.appendNode(childId2, {B: ['qq']})
   })
 
-  t.not(newTree, tree)
-  t.same(tree.get(childId2).children, [])
-  t.equal(newTree.get(childId2).children.length, 1)
-  t.equal(newTree.get(childId2).children[0].parentId, childId2)
-  t.same(newTree.get(childId2).children[0].data, {B: ['qq']})
-
-  t.end()
+  assert.notEqual(newTree, tree)
+  assert.deepEqual(tree.get(childId2).children, [])
+  assert.equal(newTree.get(childId2).children.length, 1)
+  assert.equal(newTree.get(childId2).children[0].parentId, childId2)
+  assert.deepEqual(newTree.get(childId2).children[0].data, {B: ['qq']})
 })
 
-t.test('appendNode should merge nodes according to merge function', (t) => {
+test('appendNode should merge nodes according to merge function', () => {
   let newId
   let newTree = tree.mutate((draft) => {
     newId = draft.appendNode(draft.root.id, {B: ['dd']})
     draft.UNSAFE_appendNodeWithId(draft.root.id, 'hello1', {B: ['dd']})
   })
 
-  t.equal(newId, id1)
-  t.equal(newTree.get('hello1'), newTree.get(id1))
-  t.equal([...newTree.listNodes()].length, [...tree.listNodes()].length)
-
-  t.end()
+  assert.equal(newId, id1)
+  assert.equal(newTree.get('hello1'), newTree.get(id1))
+  assert.equal([...newTree.listNodes()].length, [...tree.listNodes()].length)
 })
 
-t.test('appendNode should respect disableMerging option', (t) => {
+test('appendNode should respect disableMerging option', () => {
   let newId
   let newTree = tree.mutate((draft) => {
     newId = draft.appendNode(draft.root.id, {B: ['dd']}, {disableMerging: true})
@@ -41,53 +38,45 @@ t.test('appendNode should respect disableMerging option', (t) => {
     )
   })
 
-  t.not(newId, id1)
-  t.not(newTree.get('hello2'), newTree.get(id1))
-  t.not([...newTree.listNodes()].length, [...tree.listNodes()].length)
-
-  t.end()
+  assert.notEqual(newId, id1)
+  assert.notEqual(newTree.get('hello2'), newTree.get(id1))
+  assert.notEqual([...newTree.listNodes()].length, [...tree.listNodes()].length)
 })
 
-t.test('removeNode operation', (t) => {
+test('removeNode operation', () => {
   let newTree = tree.mutate((draft) => {
     draft.removeNode(childId2)
   })
 
-  t.not(newTree, tree)
-  t.equal(newTree.get(childId2), null)
-  t.equal(newTree.get(id1).children[0].id, childId1)
-
-  t.end()
+  assert.notEqual(newTree, tree)
+  assert.equal(newTree.get(childId2), null)
+  assert.equal(newTree.get(id1).children[0].id, childId1)
 })
 
-t.test('removeNode should remove all children', (t) => {
+test('removeNode should remove all children', () => {
   let newTree = tree.mutate((draft) => {
     draft.removeNode(id1)
   })
 
-  t.equal(newTree.get(childId1), null)
-  t.equal(newTree.get(childId2), null)
-
-  t.end()
+  assert.equal(newTree.get(childId1), null)
+  assert.equal(newTree.get(childId2), null)
 })
 
-t.test('removeNode should throw when removing root node', (t) => {
-  t.throws(() => {
+test('removeNode should throw when removing root node', () => {
+  assert.throws(() => {
     tree.mutate((draft) => {
       draft.removeNode(draft.root.id)
     })
   })
-
-  t.end()
 })
 
-t.test('shiftNode operation', (t) => {
+test('shiftNode operation', () => {
   let newTree = tree.mutate((draft) => {
     draft.shiftNode(childId3, 'left')
   })
 
-  t.not(newTree, tree)
-  t.same(
+  assert.notEqual(newTree, tree)
+  assert.deepEqual(
     newTree.get(id1).children.map((x) => x.id),
     [childId1, childId3, childId2],
   )
@@ -96,7 +85,7 @@ t.test('shiftNode operation', (t) => {
     draft.shiftNode(childId1, 'right')
   })
 
-  t.same(
+  assert.deepEqual(
     newTree.get(id1).children.map((x) => x.id),
     [childId3, childId1, childId2],
   )
@@ -105,131 +94,110 @@ t.test('shiftNode operation', (t) => {
     draft.shiftNode(childId2, 'main')
   })
 
-  t.same(
+  assert.deepEqual(
     newTree.get(id1).children.map((x) => x.id),
     [childId2, childId3, childId1],
   )
-
-  t.end()
 })
 
-t.test('shiftNode should not move nodes out of bounds', (t) => {
+test('shiftNode should not move nodes out of bounds', () => {
   let newTree = tree.mutate((draft) => {
     draft.shiftNode(childId1, 'left')
     draft.shiftNode(childId3, 'right')
   })
 
-  t.same(
+  assert.deepEqual(
     newTree.get(id1).children.map((x) => x.id),
     [childId1, childId2, childId3],
   )
-
-  t.end()
 })
 
-t.test('makeRoot operation', (t) => {
+test('makeRoot operation', () => {
   let newTree = tree.mutate((draft) => {
     draft.makeRoot(id1)
   })
 
-  t.not(newTree, tree)
-  t.equal(newTree.get(tree.root.id), null)
-  t.same(newTree.root, {...tree.get(id1), parentId: null})
-  t.equal(newTree.root.parentId, null)
-
-  t.end()
+  assert.notEqual(newTree, tree)
+  assert.equal(newTree.get(tree.root.id), null)
+  assert.deepEqual(newTree.root, {...tree.get(id1), parentId: null})
+  assert.equal(newTree.root.parentId, null)
 })
 
-t.test('addToProperty operation', (t) => {
+test('addToProperty operation', () => {
   let newTree = tree.mutate((draft) => {
     draft.addToProperty(id1, 'C', 'Hello World!')
   })
 
-  t.not(newTree, tree)
-  t.same(newTree.get(id1).data, {B: ['dd'], C: ['Hello World!']})
+  assert.notEqual(newTree, tree)
+  assert.deepEqual(newTree.get(id1).data, {B: ['dd'], C: ['Hello World!']})
 
   let newTree2 = newTree.mutate((draft) => {
     draft.addToProperty(id1, 'C', 'Test 2')
   })
 
-  t.same(newTree.get(id1).data, {B: ['dd'], C: ['Hello World!']})
-  t.same(newTree2.get(id1).data, {
+  assert.deepEqual(newTree.get(id1).data, {B: ['dd'], C: ['Hello World!']})
+  assert.deepEqual(newTree2.get(id1).data, {
     B: ['dd'],
     C: ['Hello World!', 'Test 2'],
   })
-
-  t.end()
 })
 
-t.test('addToProperty should not add existing values', (t) => {
+test('addToProperty should not add existing values', () => {
   let newTree = tree.mutate((draft) => {
     draft.addToProperty(id1, 'B', 'dd')
   })
 
-  t.same(newTree.get(id1).data, {B: ['dd']})
-  t.end()
+  assert.deepEqual(newTree.get(id1).data, {B: ['dd']})
 })
 
-t.test('removeFromProperty operation', (t) => {
-  t.same(tree.get(childId1).data.MA, ['qd', 'qq'])
+test('removeFromProperty operation', () => {
+  assert.deepEqual(tree.get(childId1).data.MA, ['qd', 'qq'])
 
   let newTree = tree.mutate((draft) => {
     draft.removeFromProperty(childId1, 'MA', 'qq')
   })
 
-  t.same(tree.get(childId1).data.MA, ['qd', 'qq'])
-  t.same(newTree.get(childId1).data.MA, ['qd'])
-  t.end()
+  assert.deepEqual(tree.get(childId1).data.MA, ['qd', 'qq'])
+  assert.deepEqual(newTree.get(childId1).data.MA, ['qd'])
 })
 
-t.test(
-  'removeFromProperty should remove property entirely when no values are left',
-  (t) => {
-    let newTree = tree.mutate((draft) => {
-      draft.removeFromProperty(childId1, 'W', 'dq')
-    })
+test('removeFromProperty should remove property entirely when no values are left', () => {
+  let newTree = tree.mutate((draft) => {
+    draft.removeFromProperty(childId1, 'W', 'dq')
+  })
 
-    t.notOk('W' in newTree.get(childId1).data)
-    t.end()
-  },
-)
+  assert.ok(!('W' in newTree.get(childId1).data))
+})
 
-t.test('removeFromProperty should ignore values that do not exist', (t) => {
+test('removeFromProperty should ignore values that do not exist', () => {
   let newTree = tree.mutate((draft) => {
     draft.removeFromProperty(childId1, 'W', 'dd')
   })
 
-  t.same(newTree.get(childId1).data.W, ['dq'])
-  t.end()
+  assert.deepEqual(newTree.get(childId1).data.W, ['dq'])
 })
 
-t.test('updateProperty operation', (t) => {
+test('updateProperty operation', () => {
   let values = ['dd', 'ee']
   let newTree = tree.mutate((draft) => {
     draft.updateProperty(childId1, 'MA', values)
   })
 
-  t.not(newTree, tree)
-  t.same(tree.get(childId1).data.MA, ['qd', 'qq'])
-  t.equal(newTree.get(childId1).data.MA, values)
-
-  t.end()
+  assert.notEqual(newTree, tree)
+  assert.deepEqual(tree.get(childId1).data.MA, ['qd', 'qq'])
+  assert.equal(newTree.get(childId1).data.MA, values)
 })
 
-t.test(
-  'updateProperty should remove property entirely when values is null or empty',
-  (t) => {
-    let newTree = tree.mutate((draft) => {
-      draft.updateProperty(childId1, 'MA', [])
-    })
+test('updateProperty should remove property entirely when values is null or empty', () => {
+  let newTree = tree.mutate((draft) => {
+    draft.updateProperty(childId1, 'MA', [])
+  })
 
-    t.notOk('MA' in newTree.get(childId1).data)
+  assert.ok(!('MA' in newTree.get(childId1).data))
 
-    newTree = tree.mutate((draft) => {
-      draft.updateProperty(childId1, 'MA', null)
-    })
+  newTree = tree.mutate((draft) => {
+    draft.updateProperty(childId1, 'MA', null)
+  })
 
-    t.notOk('MA' in newTree.get(childId1).data)
-    t.end()
-  },
-)
+  assert.ok(!('MA' in newTree.get(childId1).data))
+})
