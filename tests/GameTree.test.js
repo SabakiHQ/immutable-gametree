@@ -63,6 +63,13 @@ test('getSequence method', () => {
   assert.deepEqual([...tree.getSequence(null)], [])
 })
 
+test('a mutation that does nothing should return the same tree', () => {
+  assert.equal(
+    tree.mutate((draft) => {}),
+    tree,
+  )
+})
+
 test('mutation uses structural sharing', () => {
   let newTree = tree.mutate((draft) => {
     draft.updateProperty(childId1, 'MA', null)
@@ -146,9 +153,14 @@ test('navigate multiple steps ahead or behind', () => {
 })
 
 test('listNodes method', () => {
-  let nodes = [...tree.listNodes()]
+  assert.deepEqual(
+    [...tree.listNodes()].map((node) => node.id),
+    [tree.root.id, id1, childId1, childId2, childId3, subChildId1],
+  )
 
-  assert.equal(nodes.length, 6)
+  for (let node of tree.listNodes()) {
+    assert.equal(node, tree.get(node.id))
+  }
 })
 
 test('listNodesHorizontally method', () => {
@@ -242,6 +254,9 @@ test('getCurrentHeight method', () => {
 
 test('onCurrentLine method', () => {
   assert.equal(tree.onCurrentLine(tree.root.id, {}), true)
+  assert.equal(tree.onCurrentLine(childId1, {}), true)
+  assert.equal(tree.onCurrentLine(childId2, {}), false)
+  assert.equal(tree.onMainLine(subChildId1), false)
   assert.equal(tree.onCurrentLine(subChildId1, {[id1]: childId2}), false)
   assert.equal(tree.onCurrentLine(subChildId1, {[id1]: childId3}), true)
   assert.equal(tree.onCurrentLine(childId1, {[id1]: childId2}), false)
@@ -265,8 +280,13 @@ test('getHeight method', () => {
     draft.appendNode(subChildId1, {})
   })
 
+  let lowerTree = tree.mutate((draft) => {
+    draft.removeNode(subChildId1)
+  })
+
   assert.equal(height, 4)
   assert.equal(newTree.getHeight(), 5)
+  assert.equal(lowerTree.getHeight(), 3)
 })
 
 test('a long line should not exhaust the stack', () => {
@@ -313,22 +333,61 @@ test('getStructureHash method', () => {
     draft.appendNode(draft.root.id, {})
   })
 
+  let shifted = tree.mutate((draft) => {
+    draft.shiftNode(childId3, 'main')
+  })
+
+  assert.equal(hash, '4005373316')
   assert.equal(hash, sameStructure.getStructureHash())
   assert.notEqual(hash, differentStructure.getStructureHash())
+  let removed = tree.mutate((draft) => {
+    draft.removeNode(childId2)
+  })
+
+  assert.notEqual(hash, shifted.getStructureHash())
+  assert.notEqual(hash, removed.getStructureHash())
 })
 
 test('getHash method', () => {
-  let hash = tree.getHash()
-
-  let tree2 = tree.mutate((draft) => {
-    draft.addToProperty(draft.root.id, 'MA', 'aa')
-    draft.removeProperty(childId1, 'MA')
+  let changed = tree.mutate((draft) => {
+    draft.addToProperty(childId2, 'MA', 'aa')
   })
 
-  let tree3 = tree2.mutate((draft) => {
-    draft.appendNode(draft.root.id, {})
+  let changedBack = changed.mutate((draft) => {
+    draft.removeFromProperty(childId2, 'MA', 'aa')
   })
 
-  assert.notEqual(hash, tree2.getStructureHash())
-  assert.notEqual(hash, tree3.getStructureHash())
+  let appended = tree.mutate((draft) => {
+    draft.appendNode(childId2, {})
+  })
+
+  let shifted = tree.mutate((draft) => {
+    draft.shiftNode(childId3, 'main')
+  })
+
+  assert.equal(tree.getHash(), '2094562270')
+  assert.notEqual(changed.getHash(), tree.getHash())
+  assert.equal(changedBack.getHash(), tree.getHash())
+  assert.notEqual(appended.getHash(), tree.getHash())
+  assert.notEqual(shifted.getHash(), tree.getHash())
+})
+
+test('getHash should not depend on the ids', () => {
+  let copy = new GameTree({
+    getId: (
+      (id) => () =>
+        id++
+    )(100),
+  }).mutate((draft) => {
+    let id = draft.appendNode(draft.root.id, tree.get(id1).data)
+
+    for (let child of tree.get(id1).children) {
+      let childId = draft.appendNode(id, child.data)
+      for (let subChild of child.children)
+        draft.appendNode(childId, subChild.data)
+    }
+  })
+
+  assert.equal(copy.getHash(), tree.getHash())
+  assert.notEqual(copy.getStructureHash(), tree.getStructureHash())
 })

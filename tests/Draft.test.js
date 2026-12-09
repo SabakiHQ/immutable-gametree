@@ -27,6 +27,28 @@ test('appendNode should merge nodes according to merge function', () => {
   assert.equal([...newTree.listNodes()].length, [...tree.listNodes()].length)
 })
 
+test('appendNode should give the merged node the data the merger returns', () => {
+  let combine = (node, data) =>
+    node.data.B != null && data.B != null ? {...node.data, ...data} : null
+  let ids = []
+
+  let newTree = new GameTree({merger: combine}).mutate((draft) => {
+    ids.push(draft.appendNode(draft.root.id, {B: ['dd'], C: ['first']}))
+    ids.push(draft.appendNode(draft.root.id, {B: ['qq'], MA: ['dd']}))
+    ids.push(draft.appendNode(draft.root.id, {W: ['dd']}))
+  })
+
+  assert.equal(ids[1], ids[0])
+  assert.notEqual(ids[2], ids[0])
+  assert.deepEqual(newTree.get(ids[0]).data, {
+    B: ['qq'],
+    C: ['first'],
+    MA: ['dd'],
+  })
+  assert.deepEqual(newTree.get(ids[2]).data, {W: ['dd']})
+  assert.equal(newTree.root.children.length, 2)
+})
+
 test('an alias from a merge should stay out of the tree the draft is based on', () => {
   let newTree = tree.mutate((draft) => {
     draft.UNSAFE_appendNodeWithId(draft.root.id, 'alias', {B: ['dd']})
