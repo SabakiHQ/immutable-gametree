@@ -1,6 +1,6 @@
 const {test} = require('node:test')
 const assert = require('node:assert/strict')
-const {tree, id1, childId1, childId2, childId3} = require('./data')
+const {tree, id1, childId1, childId2, childId3, subChildId1} = require('./data')
 
 test('appendNode operation', () => {
   let newTree = tree.mutate((draft) => {
@@ -62,6 +62,38 @@ test('removeNode should remove all children', () => {
   assert.equal(newTree.get(childId2), null)
 })
 
+test('removeNode should make the whole subtree unreachable', () => {
+  let results
+
+  let newTree = tree.mutate((draft) => {
+    // One descendant has been fetched before the removal, the others haven't.
+    draft.get(childId3)
+    draft.removeNode(id1)
+
+    results = [
+      draft.get(id1),
+      draft.get(childId3),
+      draft.get(subChildId1),
+      draft.appendNode(childId2, {B: ['aa']}),
+      draft.addToProperty(subChildId1, 'MA', 'aa'),
+      draft.removeNode(childId1),
+      draft.shiftNode(childId2, 'left'),
+      draft.makeRoot(childId3),
+    ]
+  })
+
+  assert.deepEqual(results, [null, null, null, null, false, false, null, false])
+  assert.deepEqual(
+    [...newTree.listNodes()].map((node) => node.id),
+    [tree.root.id],
+  )
+
+  for (let id of [id1, childId1, childId2, childId3, subChildId1]) {
+    assert.equal(newTree.get(id), null)
+    assert.notEqual(tree.get(id), null)
+  }
+})
+
 test('removeNode should throw when removing root node', () => {
   assert.throws(() => {
     tree.mutate((draft) => {
@@ -121,6 +153,41 @@ test('makeRoot operation', () => {
   assert.equal(newTree.get(tree.root.id), null)
   assert.deepEqual(newTree.root, {...tree.get(id1), parentId: null})
   assert.equal(newTree.root.parentId, null)
+})
+
+test('makeRoot should make the nodes outside the new root unreachable', () => {
+  let results
+
+  let newTree = tree.mutate((draft) => {
+    draft.get(childId1)
+    draft.makeRoot(childId3)
+
+    results = [
+      draft.get(tree.root.id),
+      draft.get(id1),
+      draft.get(childId1),
+      draft.get(childId2),
+      draft.appendNode(id1, {B: ['aa']}),
+      draft.addToProperty(childId2, 'MA', 'aa'),
+      draft.get(childId3) === draft.root,
+      draft.get(subChildId1).parentId,
+    ]
+  })
+
+  assert.deepEqual(results, [
+    null,
+    null,
+    null,
+    null,
+    null,
+    false,
+    true,
+    childId3,
+  ])
+  assert.deepEqual(
+    [...newTree.listNodes()].map((node) => node.id),
+    [childId3, subChildId1],
+  )
 })
 
 test('addToProperty operation', () => {

@@ -40,6 +40,19 @@ class Draft {
     return nodeCopy
   }
 
+  // Marks a subtree as gone, except for the subtree of the node `keepId`.
+  _forget(top, keepId = null) {
+    let stack = [top]
+
+    while (stack.length > 0) {
+      let node = stack.pop()
+      if (node.id === keepId) continue
+
+      this._nodeCache[node.id] = null
+      for (let child of node.children) stack.push(child)
+    }
+  }
+
   _getLevel(id) {
     let level = -1
     let node = this.get(id)
@@ -122,7 +135,7 @@ class Draft {
     if (index >= 0) parent.children.splice(index, 1)
     else return false
 
-    this._nodeCache[id] = null
+    this._forget(node)
     this._structureHashCache = null
     this._heightCache = null
 
@@ -167,6 +180,8 @@ class Draft {
 
     let node = this.get(id)
     if (node == null) return false
+
+    this._forget(this.root, node.id)
 
     node.parentId = null
     this.root = node
