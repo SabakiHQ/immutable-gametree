@@ -25,12 +25,12 @@ class Draft {
     let nodeCopy = {
       ...node,
       data: {...node.data},
-      children: [...node.children]
+      children: [...node.children],
     }
 
     if (node.parentId != null) {
       let parentCopy = this.get(node.parentId)
-      let childIndex = parentCopy.children.findIndex(child => child.id === id)
+      let childIndex = parentCopy.children.findIndex((child) => child.id === id)
       if (childIndex >= 0) parentCopy.children[childIndex] = nodeCopy
     }
 
@@ -118,7 +118,7 @@ class Draft {
     let parent = this.get(parentId)
     if (parent == null) return false
 
-    let index = parent.children.findIndex(child => child.id === id)
+    let index = parent.children.findIndex((child) => child.id === id)
     if (index >= 0) parent.children.splice(index, 1)
     else return false
 
@@ -132,7 +132,7 @@ class Draft {
   shiftNode(id, direction) {
     if (!['left', 'right', 'main'].includes(direction)) {
       throw new Error(
-        `Invalid value for direction, only 'left', 'right', or 'main' allowed`
+        `Invalid value for direction, only 'left', 'right', or 'main' allowed`,
       )
     }
 
@@ -143,13 +143,13 @@ class Draft {
     let parent = this.get(parentId)
     if (parent == null) return null
 
-    let index = parent.children.findIndex(child => child.id === id)
+    let index = parent.children.findIndex((child) => child.id === id)
     if (index < 0) return null
 
     let newIndex = {
       left: Math.max(index - 1, 0),
       right: Math.min(index + 1, parent.children.length),
-      main: 0
+      main: 0,
     }[direction]
 
     if (index !== newIndex) {
@@ -195,7 +195,7 @@ class Draft {
     let node = this.get(id)
     if (node == null || node.data[property] == null) return false
 
-    node.data[property] = node.data[property].filter(x => x !== value)
+    node.data[property] = node.data[property].filter((x) => x !== value)
     if (node.data[property].length === 0) delete node.data[property]
 
     return true

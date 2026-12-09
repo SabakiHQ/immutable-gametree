@@ -1,7 +1,7 @@
 const t = require('tap')
 const {tree, id1, childId1, childId2, childId3, subChildId1} = require('./data')
 
-t.test('get method', t => {
+t.test('get method', (t) => {
   let node = tree.get(subChildId1)
   let parent = tree.get(childId3)
 
@@ -9,14 +9,14 @@ t.test('get method', t => {
     id: subChildId1,
     data: {B: ['dq']},
     parentId: childId3,
-    children: []
+    children: [],
   })
 
   t.equal(parent.children[0], node)
   t.end()
 })
 
-t.test('getSequence method', t => {
+t.test('getSequence method', (t) => {
   let sequence1 = [...tree.getSequence(tree.root.id)]
   t.same(sequence1, [tree.root, tree.get(id1)])
 
@@ -27,8 +27,8 @@ t.test('getSequence method', t => {
   t.end()
 })
 
-t.test('mutation uses structural sharing', t => {
-  let newTree = tree.mutate(draft => {
+t.test('mutation uses structural sharing', (t) => {
+  let newTree = tree.mutate((draft) => {
     draft.updateProperty(childId1, 'MA', null)
   })
 
@@ -39,7 +39,7 @@ t.test('mutation uses structural sharing', t => {
   t.end()
 })
 
-t.test('navigate method', t => {
+t.test('navigate method', (t) => {
   t.equal(tree.navigate(tree.root.id, 1, {}).id, id1)
   t.equal(tree.navigate(id1, -1, {}).id, tree.root.id)
   t.equal(tree.navigate(id1, 1, {}).id, childId1)
@@ -49,7 +49,7 @@ t.test('navigate method', t => {
   t.end()
 })
 
-t.test('navigate multiple steps ahead or behind', t => {
+t.test('navigate multiple steps ahead or behind', (t) => {
   t.equal(tree.navigate(childId2, -2, {}).id, tree.root.id)
   t.equal(tree.navigate(tree.root.id, 3, {[id1]: childId3}).id, subChildId1)
   t.equal(tree.navigate(tree.root.id, 4, {[id1]: childId3}), null)
@@ -58,76 +58,76 @@ t.test('navigate multiple steps ahead or behind', t => {
   t.end()
 })
 
-t.test('listNodes method', t => {
+t.test('listNodes method', (t) => {
   let nodes = [...tree.listNodes()]
 
   t.equal(nodes.length, 6)
   t.end()
 })
 
-t.test('listNodesHorizontally method', t => {
+t.test('listNodesHorizontally method', (t) => {
   let list = [
     tree.root,
     tree.get(id1),
     tree.get(childId1),
     tree.get(childId2),
     tree.get(childId3),
-    tree.get(subChildId1)
+    tree.get(subChildId1),
   ]
 
   t.same([...tree.listNodesHorizontally(tree.root.id, 1)], list)
   t.same([...tree.listNodesHorizontally(tree.root.id, -1)], [tree.root])
   t.same(
     [...tree.listNodesHorizontally(childId3, -1)],
-    list.slice(0, 5).reverse()
+    list.slice(0, 5).reverse(),
   )
   t.same(
     [...tree.listNodesHorizontally(subChildId1, -1)],
-    list.slice().reverse()
+    list.slice().reverse(),
   )
   t.same([...tree.listNodesHorizontally(null, 1)], [])
 
   t.end()
 })
 
-t.test('listNodesVertically method', t => {
+t.test('listNodesVertically method', (t) => {
   t.same(
     [...tree.listNodesVertically(tree.root.id, 1, {})],
-    [tree.root, tree.get(id1), tree.get(childId1)]
+    [tree.root, tree.get(id1), tree.get(childId1)],
   )
   t.same([...tree.listNodesVertically(tree.root.id, -1, {})], [tree.root])
   t.same(
     [...tree.listNodesVertically(tree.root.id, 1, {[id1]: childId3})],
-    [tree.root, tree.get(id1), tree.get(childId3), tree.get(subChildId1)]
+    [tree.root, tree.get(id1), tree.get(childId3), tree.get(subChildId1)],
   )
   t.same(
     [...tree.listNodesVertically(childId3, -1, {})],
-    [tree.get(childId3), tree.get(id1), tree.root]
+    [tree.get(childId3), tree.get(id1), tree.root],
   )
   t.same(
     [...tree.listNodesVertically(subChildId1, -1)],
-    [tree.get(subChildId1), tree.get(childId3), tree.get(id1), tree.root]
+    [tree.get(subChildId1), tree.get(childId3), tree.get(id1), tree.root],
   )
   t.same([...tree.listNodesVertically(null, 1)], [])
 
   t.end()
 })
 
-t.test('listCurrentNodes method', t => {
+t.test('listCurrentNodes method', (t) => {
   t.same(
     [...tree.listCurrentNodes({})],
-    [tree.root, tree.get(id1), tree.get(childId1)]
+    [tree.root, tree.get(id1), tree.get(childId1)],
   )
 
   t.same(
     [...tree.listCurrentNodes({[id1]: childId3})],
-    [tree.root, tree.get(id1), tree.get(childId3), tree.get(subChildId1)]
+    [tree.root, tree.get(id1), tree.get(childId3), tree.get(subChildId1)],
   )
 
   t.end()
 })
 
-t.test('getLevel method', t => {
+t.test('getLevel method', (t) => {
   t.equal(tree.getLevel(tree.root.id), 0)
   t.equal(tree.getLevel(id1), 1)
   t.equal(tree.getLevel(childId2), 2)
@@ -136,17 +136,17 @@ t.test('getLevel method', t => {
   t.end()
 })
 
-t.test('getLevel should return null if node is not found', t => {
+t.test('getLevel should return null if node is not found', (t) => {
   t.equal(tree.getLevel('not found'), null)
   t.end()
 })
 
-t.test('getSection method', t => {
+t.test('getSection method', (t) => {
   t.same([...tree.getSection(-1)], [])
   t.same([...tree.getSection(0)], [tree.root])
   t.same(
     [...tree.getSection(2)],
-    [tree.get(childId1), tree.get(childId2), tree.get(childId3)]
+    [tree.get(childId1), tree.get(childId2), tree.get(childId3)],
   )
   t.same([...tree.getSection(3)], [tree.get(subChildId1)])
   t.same([...tree.getSection(4)], [])
@@ -154,14 +154,14 @@ t.test('getSection method', t => {
   t.end()
 })
 
-t.test('getCurrentHeight method', t => {
+t.test('getCurrentHeight method', (t) => {
   t.equal(tree.getCurrentHeight({}), 3)
   t.equal(tree.getCurrentHeight({[id1]: childId3}), 4)
 
   t.end()
 })
 
-t.test('onCurrentLine method', t => {
+t.test('onCurrentLine method', (t) => {
   t.equal(tree.onCurrentLine(tree.root.id, {}), true)
   t.equal(tree.onCurrentLine(subChildId1, {[id1]: childId2}), false)
   t.equal(tree.onCurrentLine(subChildId1, {[id1]: childId3}), true)
@@ -170,9 +170,9 @@ t.test('onCurrentLine method', t => {
   t.end()
 })
 
-t.test('getHeight method', t => {
+t.test('getHeight method', (t) => {
   let height = tree.getHeight()
-  let newTree = tree.mutate(draft => {
+  let newTree = tree.mutate((draft) => {
     draft.appendNode(subChildId1, {})
   })
 
@@ -182,15 +182,15 @@ t.test('getHeight method', t => {
   t.end()
 })
 
-t.test('getStructureHash method', t => {
+t.test('getStructureHash method', (t) => {
   let hash = tree.getStructureHash()
 
-  let sameStructure = tree.mutate(draft => {
+  let sameStructure = tree.mutate((draft) => {
     draft.addToProperty(draft.root.id, 'MA', 'aa')
     draft.removeProperty(childId1, 'MA')
   })
 
-  let differentStructure = sameStructure.mutate(draft => {
+  let differentStructure = sameStructure.mutate((draft) => {
     draft.appendNode(draft.root.id, {})
   })
 
@@ -200,15 +200,15 @@ t.test('getStructureHash method', t => {
   t.end()
 })
 
-t.test('getHash method', t => {
+t.test('getHash method', (t) => {
   let hash = tree.getHash()
 
-  let tree2 = tree.mutate(draft => {
+  let tree2 = tree.mutate((draft) => {
     draft.addToProperty(draft.root.id, 'MA', 'aa')
     draft.removeProperty(childId1, 'MA')
   })
 
-  let tree3 = tree2.mutate(draft => {
+  let tree3 = tree2.mutate((draft) => {
     draft.appendNode(draft.root.id, {})
   })
 

@@ -12,7 +12,7 @@ let merger = (node, data) => {
 }
 
 let id1, childId1, childId2, childId3, subChildId1
-let tree = new GameTree({merger}).mutate(draft => {
+let tree = new GameTree({merger}).mutate((draft) => {
   id1 = draft.appendNode(draft.root.id, {B: ['dd']})
   childId1 = draft.appendNode(id1, {W: ['dq'], MA: ['qd', 'qq']})
   childId2 = draft.appendNode(id1, {W: ['qd']})

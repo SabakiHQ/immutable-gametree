@@ -6,6 +6,7 @@
   "scripts": {
     "test": "tap --allow-incomplete-coverage tests/*.test.js",
     "format": "prettier \"**/*.{md,js}\" --write",
+    "format-check": "prettier \"**/*.{md,js}\" --check",
     "format-watch": "onchange \"**/*.{md,js}\" -- prettier {{changed}} --write"
   },
   "repository": {

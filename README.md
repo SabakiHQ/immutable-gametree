@@ -17,7 +17,7 @@ const GameTree = require('@sabaki/immutable-gametree')
 
 let tree = new GameTree()
 
-let newTree = tree.mutate(draft => {
+let newTree = tree.mutate((draft) => {
   let id1 = draft.appendNode(draft.root.id, {B: ['dd']})
   let id2 = draft.appendNode(id1, {W: ['dq']})
 
@@ -202,8 +202,8 @@ cached across mutations when possible.
 
 #### `tree.getHash()`
 
-Calculates and returns a hash of the whole tree as a string. This value will
-be cached.
+Calculates and returns a hash of the whole tree as a string. This value will be
+cached.
 
 #### `tree.getStructureHash()`
 
