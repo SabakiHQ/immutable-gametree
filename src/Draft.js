@@ -5,7 +5,7 @@ class Draft {
 
     this._passOnNodeCache = true
 
-    this._nodeCache = {}
+    this._nodeCache = new Map()
     this._idAliases = base._idAliases
     this._heightCache = base._heightCache
     this._structureHashCache = base._structureHashCache
@@ -13,12 +13,12 @@ class Draft {
 
   get(id) {
     if (id == null) return null
-    if (id in this._idAliases) return this.get(this._idAliases[id])
-    if (id in this._nodeCache) return this._nodeCache[id]
+    if (this._idAliases.has(id)) return this.get(this._idAliases.get(id))
+    if (this._nodeCache.has(id)) return this._nodeCache.get(id)
 
     let node = this.base.get(id)
     if (node == null) {
-      this._nodeCache[id] = null
+      this._nodeCache.set(id, null)
       return null
     }
 
@@ -34,7 +34,7 @@ class Draft {
       if (childIndex >= 0) parentCopy.children[childIndex] = nodeCopy
     }
 
-    this._nodeCache[id] = nodeCopy
+    this._nodeCache.set(id, nodeCopy)
     if (this.root.id === id) this.root = nodeCopy
 
     return nodeCopy
@@ -48,7 +48,7 @@ class Draft {
       let node = stack.pop()
       if (node.id === keepId) continue
 
-      this._nodeCache[node.id] = null
+      this._nodeCache.set(node.id, null)
       for (let child of node.children) stack.push(child)
     }
   }
@@ -70,13 +70,13 @@ class Draft {
     let success = this.UNSAFE_appendNodeWithId(parentId, id, data, options)
     if (!success) return null
 
-    let merged = id in this._idAliases
+    let merged = this._idAliases.has(id)
     if (!merged) return id
 
     // If a merge occured, clean up id alias since id hasn't been exposed
 
-    let result = this._idAliases[id]
-    delete this._idAliases[id]
+    let result = this._idAliases.get(id)
+    this._idAliases.delete(id)
 
     return result
   }
@@ -101,13 +101,13 @@ class Draft {
       node.data = {...mergedData}
 
       if (id !== mergeWithId) {
-        this._idAliases[id] = mergeWithId
+        this._idAliases.set(id, mergeWithId)
       }
     } else {
       let node = {id, data: {...data}, parentId, children: []}
       parent.children.push(node)
 
-      this._nodeCache[id] = node
+      this._nodeCache.set(id, node)
       this._structureHashCache = null
 
       if (

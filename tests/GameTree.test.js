@@ -1,5 +1,6 @@
 const {test} = require('node:test')
 const assert = require('node:assert/strict')
+const GameTree = require('..')
 const {tree, id1, childId1, childId2, childId3, subChildId1} = require('./data')
 
 test('get method', () => {
@@ -14,6 +15,42 @@ test('get method', () => {
   })
 
   assert.equal(parent.children[0], node)
+})
+
+test('get should compare ids strictly, whatever is cached', () => {
+  let copy = () => new GameTree({root: JSON.parse(JSON.stringify(tree.root))})
+  let [cold, warm] = [copy(), copy()]
+
+  assert.equal(cold.get(String(id1)), null)
+  assert.equal(cold.get(id1).id, id1)
+
+  assert.equal(warm.get(id1).id, id1)
+  assert.equal(warm.get(String(id1)), null)
+  assert.equal(warm.get(id1).id, id1)
+})
+
+test('ids can be named like the properties of an object', () => {
+  let ids = ['constructor', 'toString', '__proto__', 'hasOwnProperty']
+  let special = new GameTree({getId: () => ids[0], root: {id: 'root'}})
+  let newId
+
+  let newTree = special.mutate((draft) => {
+    newId = draft.appendNode('root', {C: [ids[0]]})
+
+    for (let id of ids.slice(1)) {
+      draft.UNSAFE_appendNodeWithId(newId, id, {C: [id]})
+    }
+  })
+
+  let cold = new GameTree({root: JSON.parse(JSON.stringify(newTree.root))})
+
+  assert.equal(newId, ids[0])
+  assert.equal(special.get(ids[0]), null)
+
+  for (let id of ids) {
+    assert.deepEqual(newTree.get(id).data, {C: [id]})
+    assert.deepEqual(cold.get(id).data, {C: [id]})
+  }
 })
 
 test('getSequence method', () => {

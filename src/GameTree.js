@@ -21,23 +21,23 @@ class GameTree {
     }
 
     this.root = root
-    this._nodeCache = {}
-    this._idAliases = {}
+    this._nodeCache = new Map()
+    this._idAliases = new Map()
     this._heightCache = null
     this._hashCache = null
     this._structureHashCache = null
   }
 
   get(id) {
-    let node = null
-    if (id == null) return node
-    if (id in this._idAliases) return this.get(this._idAliases[id])
+    if (id == null) return null
+    if (this._idAliases.has(id)) return this.get(this._idAliases.get(id))
 
-    if (id in this._nodeCache) {
-      node = this._nodeCache[id]
-    } else {
+    // undefined if we haven't looked for it yet, null if it isn't in the tree
+    let node = this._nodeCache.get(id)
+
+    if (node === undefined) {
       let inner = (node) => {
-        this._nodeCache[node.id] = node
+        this._nodeCache.set(node.id, node)
         if (node.id === id) return node
 
         for (let child of node.children) {
@@ -52,12 +52,12 @@ class GameTree {
     }
 
     if (node == null) {
-      this._nodeCache[id] = null
+      this._nodeCache.set(id, null)
       return null
     }
 
     for (let child of node.children) {
-      this._nodeCache[child.id] = child
+      this._nodeCache.set(child.id, child)
     }
 
     return node
@@ -71,9 +71,9 @@ class GameTree {
     while (node.children.length === 1) {
       node = node.children[0]
 
-      this._nodeCache[node.id] = node
+      this._nodeCache.set(node.id, node)
       for (let child of node.children) {
-        this._nodeCache[child.id] = child
+        this._nodeCache.set(child.id, child)
       }
 
       yield node
