@@ -157,6 +157,18 @@ test('onCurrentLine method', () => {
   assert.equal(tree.onCurrentLine(childId1, {[id1]: childId2}), false)
 })
 
+test('onCurrentLine and onMainLine should be false for nodes that are not in the tree', () => {
+  let newTree = tree.mutate((draft) => {
+    draft.removeNode(childId1)
+  })
+
+  assert.equal(tree.onMainLine(childId1), true)
+  assert.equal(newTree.onMainLine(childId1), false)
+  assert.equal(newTree.onCurrentLine(childId1, {[id1]: childId1}), false)
+  assert.equal(tree.onCurrentLine('missing', {}), false)
+  assert.equal(tree.onMainLine(null), false)
+})
+
 test('getHeight method', () => {
   let height = tree.getHeight()
   let newTree = tree.mutate((draft) => {

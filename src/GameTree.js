@@ -262,6 +262,8 @@ class GameTree {
   }
 
   onCurrentLine(id, currents) {
+    if (this.get(id) == null) return false
+
     for (let node of this.listNodesVertically(id, -1, {})) {
       let {parentId} = node
 
