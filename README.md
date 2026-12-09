@@ -81,7 +81,8 @@ default will be the first child index-wise.
 
 `<Function>` - The `getId` function will be called to get an id for each
 appended node. It should return a primitive value which is unique for each call.
-Defaults to a simple counter.
+Defaults to a counter that starts at `0`, or above the numeric ids of `root` if
+you passed one.
 
 This property will be inherited across mutations.
 
@@ -112,7 +113,9 @@ This property will be inherited across mutations.
 
 Searches the whole tree for a node with the specified id and returns a
 [node object](#node-object). If a node with the specified id doesn't exist, it
-will return `null`. Each instance of `GameTree` will maintain a cache.
+will return `null`. Ids are compared with `===`, so `tree.get('1')` will not
+find the node with the id `1`. Each instance of `GameTree` will maintain a
+cache.
 
 Please refrain from mutating the returned object to ensure immutability.
 
@@ -249,8 +252,9 @@ See [tree.get(id)](#treegetid).
 - `options` `<Object>` _(optional)_
   - `disableMerging` `<Boolean>` - Default: `false`
 
-Appends a new node with the given `data` to the node with id `parentId`. Returns
-`null` if operation has failed, otherwise the id of the new node. If
+Appends a new node with a shallow copy of the given `data` to the node with id
+`parentId`. Returns `null` if operation has failed, otherwise the id of the new
+node, or of the existing node if the data has been merged into one. If
 `disableMerging` is set to `true`, automatic merging via
 [`tree.merger`](#treemerger) will be disabled.
 
@@ -272,8 +276,9 @@ Make sure the `id` provided does not already exist in the tree and that the
 
 - `id` `<Primitive>`
 
-Removes the node with given `id`. Throws an error if specified `id` represents
-the root node. Returns `false` if operation has failed, otherwise `true`.
+Removes the node with given `id` and all its descendants. Throws an error if
+specified `id` represents the root node. Returns `false` if operation has
+failed, otherwise `true`.
 
 #### `draft.shiftNode(id, direction)`
 
@@ -288,8 +293,9 @@ first position. Returns `null` if operation has failed, otherwise the new index.
 
 - `id` `<Primitive>`
 
-Makes the node with the given `id` the root node of the mutated tree. Returns
-`false` if operation has failed, otherwise `true`.
+Makes the node with the given `id` the root node of the mutated tree, which
+removes every node that is not one of its descendants. Returns `false` if
+operation has failed, otherwise `true`.
 
 #### `draft.addToProperty(id, property, value)`
 
