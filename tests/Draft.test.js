@@ -1,5 +1,6 @@
 const {test} = require('node:test')
 const assert = require('node:assert/strict')
+const GameTree = require('..')
 const {tree, id1, childId1, childId2, childId3, subChildId1} = require('./data')
 
 test('appendNode operation', () => {
@@ -41,6 +42,41 @@ test('appendNode should respect disableMerging option', () => {
   assert.notEqual(newId, id1)
   assert.notEqual(newTree.get('hello2'), newTree.get(id1))
   assert.notEqual([...newTree.listNodes()].length, [...tree.listNodes()].length)
+})
+
+test('appendNode should not adopt the data object it is given', () => {
+  let data = {B: ['aa']}
+  let mergedData = {B: ['dd']}
+  let id
+
+  let newTree = tree.mutate((draft) => {
+    id = draft.appendNode(childId2, data)
+    draft.updateProperty(id, 'C', ['comment'])
+
+    // The merger of this tree returns the data it was given.
+    draft.appendNode(draft.root.id, mergedData)
+    draft.updateProperty(id1, 'C', ['comment'])
+  })
+
+  assert.deepEqual(data, {B: ['aa']})
+  assert.deepEqual(mergedData, {B: ['dd']})
+  assert.deepEqual(newTree.get(id).data, {B: ['aa'], C: ['comment']})
+  assert.deepEqual(newTree.get(id1).data, {B: ['dd'], C: ['comment']})
+})
+
+test('merging should not write into the tree the draft is based on', () => {
+  let id
+  let base = new GameTree({merger: (node) => node.data}).mutate((draft) => {
+    id = draft.appendNode(draft.root.id, {B: ['dd']})
+  })
+
+  let newTree = base.mutate((draft) => {
+    draft.appendNode(draft.root.id, {B: ['dd']})
+    draft.updateProperty(id, 'C', ['comment'])
+  })
+
+  assert.deepEqual(base.get(id).data, {B: ['dd']})
+  assert.deepEqual(newTree.get(id).data, {B: ['dd'], C: ['comment']})
 })
 
 test('removeNode operation', () => {

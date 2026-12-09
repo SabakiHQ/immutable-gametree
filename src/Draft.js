@@ -98,13 +98,13 @@ class Draft {
 
     if (mergeWithId != null) {
       let node = this.get(mergeWithId)
-      node.data = mergedData
+      node.data = {...mergedData}
 
       if (id !== mergeWithId) {
         this._idAliases[id] = mergeWithId
       }
     } else {
-      let node = {id, data, parentId, children: []}
+      let node = {id, data: {...data}, parentId, children: []}
       parent.children.push(node)
 
       this._nodeCache[id] = node
