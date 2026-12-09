@@ -180,6 +180,24 @@ test('shiftNode should not move nodes out of bounds', () => {
   )
 })
 
+test('shiftNode should return the new index', () => {
+  let results
+
+  tree.mutate((draft) => {
+    results = [
+      draft.shiftNode(childId1, 'left'),
+      draft.shiftNode(childId1, 'right'),
+      draft.shiftNode(childId1, 'right'),
+      draft.shiftNode(childId1, 'right'),
+      draft.shiftNode(childId1, 'main'),
+      draft.shiftNode(tree.root.id, 'left'),
+      draft.shiftNode('missing', 'left'),
+    ]
+  })
+
+  assert.deepEqual(results, [0, 1, 2, 2, 0, null, null])
+})
+
 test('makeRoot operation', () => {
   let newTree = tree.mutate((draft) => {
     draft.makeRoot(id1)

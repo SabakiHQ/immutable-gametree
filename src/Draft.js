@@ -161,7 +161,7 @@ class Draft {
 
     let newIndex = {
       left: Math.max(index - 1, 0),
-      right: Math.min(index + 1, parent.children.length),
+      right: Math.min(index + 1, parent.children.length - 1),
       main: 0,
     }[direction]
 
