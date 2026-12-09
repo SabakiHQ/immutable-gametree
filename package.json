@@ -6,8 +6,7 @@
   "scripts": {
     "test": "node --test --test-timeout=60000 --experimental-test-coverage --test-coverage-include=\"src/**\" \"tests/*.test.js\"",
     "format": "prettier \"**/*.{md,js}\" --write",
-    "format-check": "prettier \"**/*.{md,js}\" --check",
-    "format-watch": "onchange \"**/*.{md,js}\" -- prettier {{changed}} --write"
+    "format-check": "prettier \"**/*.{md,js}\" --check"
   },
   "repository": {
     "type": "git",
@@ -37,7 +36,6 @@
     "proseWrap": "always"
   },
   "devDependencies": {
-    "onchange": "^7.1.0",
     "prettier": "3.9.6"
   }
 }
