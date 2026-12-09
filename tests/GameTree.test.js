@@ -74,6 +74,59 @@ test('mutation uses structural sharing', () => {
   assert.equal(node, newNode)
 })
 
+test('the root of a mutated tree should be the node that get returns', () => {
+  let newTree = tree.mutate((draft) => {
+    draft.addToProperty(childId1, 'MA', 'aa')
+  })
+
+  let subtree = tree.mutate((draft) => {
+    draft.makeRoot(childId3)
+  })
+
+  assert.equal(newTree.get(newTree.root.id), newTree.root)
+  assert.equal(newTree.navigate(id1, -1, {}), newTree.root)
+  assert.equal(subtree.get(childId3), subtree.root)
+})
+
+test('mutate should not use up ids', () => {
+  let calls = 0
+  let counted = new GameTree({getId: () => calls++})
+
+  let newTree = counted
+    .mutate((draft) => {
+      draft.addToProperty(draft.root.id, 'MA', 'aa')
+    })
+    .mutate((draft) => {
+      draft.appendNode(draft.root.id, {})
+    })
+
+  assert.equal(calls, 2)
+  assert.deepEqual(
+    [...newTree.listNodes()].map((node) => node.id),
+    [0, 1],
+  )
+})
+
+test('default ids should not collide with the ids of a given root', () => {
+  let copy = new GameTree({root: JSON.parse(JSON.stringify(tree.root))})
+  let ids = [...copy.listNodes()].map((node) => node.id)
+  let newIds = []
+
+  copy.mutate((draft) => {
+    newIds.push(draft.appendNode(draft.root.id, {}))
+    newIds.push(draft.appendNode(draft.root.id, {}))
+  })
+
+  assert.deepEqual(newIds, [Math.max(...ids) + 1, Math.max(...ids) + 2])
+  assert.equal(new GameTree().root.id, 0)
+  assert.equal(new GameTree({root: {data: {SZ: ['9']}}}).root.id, 0)
+  assert.equal(
+    new GameTree({root: {children: [{id: 4.5, children: []}]}}).root.id,
+    5,
+  )
+  assert.equal(new GameTree({root: {id: 'a', children: []}}).getId(), 0)
+})
+
 test('navigate method', () => {
   assert.equal(tree.navigate(tree.root.id, 1, {}).id, id1)
   assert.equal(tree.navigate(id1, -1, {}).id, tree.root.id)

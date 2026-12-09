@@ -1,19 +1,37 @@
 const Draft = require('./Draft')
 const hasher = require('./hasher')
 
+// A counter that starts above the numeric ids `root` already has.
+function getCounter(root) {
+  let id = null
+
+  return () => {
+    if (id == null) {
+      let stack = root == null ? [] : [root]
+      id = 0
+
+      while (stack.length > 0) {
+        let node = stack.pop()
+
+        if (Number.isFinite(node.id) && node.id >= id) {
+          id = Math.floor(node.id) + 1
+        }
+
+        for (let child of node.children || []) stack.push(child)
+      }
+    }
+
+    return id++
+  }
+}
+
 class GameTree {
   constructor({getId = null, merger = null, root = null} = {}) {
-    this.getId =
-      getId ||
-      (
-        (id = 0) =>
-        () =>
-          id++
-      )()
+    this.getId = getId || getCounter(root)
     this.merger = merger || (() => null)
 
     root = {
-      id: this.getId(),
+      id: root != null && root.id != null ? root.id : this.getId(),
       data: {},
       parentId: null,
       children: [],
@@ -92,6 +110,7 @@ class GameTree {
       root: draft.root,
     })
 
+    tree.root = draft.root
     if (draft._passOnNodeCache) tree._nodeCache = draft._nodeCache
     tree._idAliases = draft._idAliases
     tree._structureHashCache = draft._structureHashCache
