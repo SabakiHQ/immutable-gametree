@@ -113,7 +113,7 @@ class GameTree {
     })
 
     tree.root = draft.root
-    if (draft._passOnNodeCache) tree._nodeCache = draft._nodeCache
+    tree._nodeCache = draft._nodeCache
     tree._idAliases = draft._idAliases
     tree._structureHashCache = draft._structureHashCache
     tree._heightCache = draft._heightCache

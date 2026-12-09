@@ -3,8 +3,6 @@ class Draft {
     this.base = base
     this.root = base.root
 
-    this._passOnNodeCache = true
-
     this._nodeCache = new Map()
     this._idAliases = base._idAliases
     this._heightCache = base._heightCache
@@ -201,7 +199,6 @@ class Draft {
     node.parentId = null
     this.root = node
 
-    this._passOnNodeCache = false
     this._heightCache = null
     this._structureHashCache = null
 
