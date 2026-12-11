@@ -3,7 +3,13 @@ const hasher = require('./hasher')
 
 class GameTree {
   constructor({getId = null, merger = null, root = null} = {}) {
-    this.getId = getId || ((id = 0) => () => id++)()
+    this.getId =
+      getId ||
+      (
+        (id = 0) =>
+        () =>
+          id++
+      )()
     this.merger = merger || (() => null)
 
     root = {
@@ -11,7 +17,7 @@ class GameTree {
       data: {},
       parentId: null,
       children: [],
-      ...(root || {})
+      ...(root || {}),
     }
 
     this.root = root
@@ -30,7 +36,7 @@ class GameTree {
     if (id in this._nodeCache) {
       node = this._nodeCache[id]
     } else {
-      let inner = node => {
+      let inner = (node) => {
         this._nodeCache[node.id] = node
         if (node.id === id) return node
 
@@ -83,7 +89,7 @@ class GameTree {
     let tree = new GameTree({
       getId: this.getId,
       merger: this.merger,
-      root: draft.root
+      root: draft.root,
     })
 
     if (draft._passOnNodeCache) tree._nodeCache = draft._nodeCache
@@ -105,8 +111,8 @@ class GameTree {
       currents[node.id] != null
         ? currents[node.id]
         : node.children.length > 0
-        ? node.children[0].id
-        : null
+          ? node.children[0].id
+          : null
 
     if (nextId == null) return null
     return this.navigate(nextId, step - 1, currents)
@@ -130,7 +136,7 @@ class GameTree {
 
     let level = this.getLevel(startId)
     let section = [...this.getSection(level)]
-    let index = section.findIndex(node => node.id === startId)
+    let index = section.findIndex((node) => node.id === startId)
 
     while (section[index] != null) {
       while (0 <= index && index < section.length) {
@@ -141,7 +147,7 @@ class GameTree {
       level += step
       section =
         step > 0
-          ? [].concat(...section.map(node => node.children))
+          ? [].concat(...section.map((node) => node.children))
           : [...this.getSection(level)]
       index = step > 0 ? 0 : section.length - 1
     }
@@ -199,7 +205,7 @@ class GameTree {
       node =
         currents[node.id] == null
           ? node.children[0]
-          : node.children.find(child => child.id === currents[node.id])
+          : node.children.find((child) => child.id === currents[node.id])
     }
 
     return result
@@ -207,7 +213,7 @@ class GameTree {
 
   getHeight() {
     if (this._heightCache == null) {
-      let inner = node => {
+      let inner = (node) => {
         let max = 0
 
         for (let child of node.children) {
@@ -227,7 +233,7 @@ class GameTree {
     if (this._structureHashCache == null) {
       let hash = hasher.new()
 
-      let inner = node => {
+      let inner = (node) => {
         hash('[' + JSON.stringify(node.id) + ',')
         node.children.forEach(inner)
         return hash(']')
@@ -243,7 +249,7 @@ class GameTree {
     if (this._hashCache == null) {
       let hash = hasher.new()
 
-      let inner = node => {
+      let inner = (node) => {
         hash('[' + JSON.stringify(node.data) + ',')
         node.children.forEach(inner)
         return hash(']')

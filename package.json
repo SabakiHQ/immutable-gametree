@@ -3,10 +3,13 @@
   "version": "1.9.4",
   "description": "An immutable game tree data type.",
   "main": "./src/main.js",
+  "files": [
+    "src"
+  ],
   "scripts": {
-    "test": "tap --allow-incomplete-coverage tests/*.test.js",
+    "test": "node --test --test-timeout=60000 --experimental-test-coverage --test-coverage-include=\"src/**\" \"tests/*.test.js\"",
     "format": "prettier \"**/*.{md,js}\" --write",
-    "format-watch": "onchange \"**/*.{md,js}\" -- prettier {{changed}} --write"
+    "format-check": "prettier \"**/*.{md,js}\" --check"
   },
   "repository": {
     "type": "git",
@@ -36,8 +39,6 @@
     "proseWrap": "always"
   },
   "devDependencies": {
-    "onchange": "^7.1.0",
-    "prettier": "3.9.6",
-    "tap": "^21.7.4"
+    "prettier": "3.9.6"
   }
 }
