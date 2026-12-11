@@ -3,9 +3,7 @@ class Draft {
     this.base = base
     this.root = base.root
 
-    this._passOnNodeCache = true
-
-    this._nodeCache = {}
+    this._nodeCache = new Map()
     this._idAliases = base._idAliases
     this._heightCache = base._heightCache
     this._structureHashCache = base._structureHashCache
@@ -13,31 +11,63 @@ class Draft {
 
   get(id) {
     if (id == null) return null
-    if (id in this._idAliases) return this.get(this._idAliases[id])
-    if (id in this._nodeCache) return this._nodeCache[id]
+    if (this._idAliases.has(id)) return this.get(this._idAliases.get(id))
+    if (this._nodeCache.has(id)) return this._nodeCache.get(id)
 
     let node = this.base.get(id)
     if (node == null) {
-      this._nodeCache[id] = null
+      this._nodeCache.set(id, null)
       return null
     }
 
-    let nodeCopy = {
-      ...node,
-      data: {...node.data},
-      children: [...node.children],
+    // The node and its ancestors that haven't been copied yet
+
+    let originals = []
+
+    while (node != null && !this._nodeCache.has(node.id)) {
+      originals.push(node)
+      node = this.base.get(node.parentId)
     }
 
-    if (node.parentId != null) {
-      let parentCopy = this.get(node.parentId)
-      let childIndex = parentCopy.children.findIndex((child) => child.id === id)
-      if (childIndex >= 0) parentCopy.children[childIndex] = nodeCopy
+    // Copy them from the top, so that every copy can replace its original in
+    // the copy of its parent
+
+    let copy = node == null ? null : this._nodeCache.get(node.id)
+
+    for (let original of originals.reverse()) {
+      let parentCopy = copy
+
+      copy = {
+        ...original,
+        data: {...original.data},
+        children: [...original.children],
+      }
+
+      if (parentCopy != null) {
+        let index = parentCopy.children.findIndex(
+          (child) => child.id === original.id,
+        )
+        if (index >= 0) parentCopy.children[index] = copy
+      }
+
+      this._nodeCache.set(original.id, copy)
+      if (this.root.id === original.id) this.root = copy
     }
 
-    this._nodeCache[id] = nodeCopy
-    if (this.root.id === id) this.root = nodeCopy
+    return copy
+  }
 
-    return nodeCopy
+  // Marks a subtree as gone, except for the subtree of the node `keepId`.
+  _forget(top, keepId = null) {
+    let stack = [top]
+
+    while (stack.length > 0) {
+      let node = stack.pop()
+      if (node.id === keepId) continue
+
+      this._nodeCache.set(node.id, null)
+      for (let child of node.children) stack.push(child)
+    }
   }
 
   _getLevel(id) {
@@ -53,59 +83,55 @@ class Draft {
   }
 
   appendNode(parentId, data, options = {}) {
-    let id = this.base.getId()
-    let success = this.UNSAFE_appendNodeWithId(parentId, id, data, options)
-    if (!success) return null
-
-    let merged = id in this._idAliases
-    if (!merged) return id
-
-    // If a merge occured, clean up id alias since id hasn't been exposed
-
-    let result = this._idAliases[id]
-    delete this._idAliases[id]
-
-    return result
+    return this._appendNode(parentId, this.base.getId(), data, options)
   }
 
-  UNSAFE_appendNodeWithId(parentId, id, data, {disableMerging} = {}) {
-    let parent = this.get(parentId)
-    if (parent == null) return false
+  UNSAFE_appendNodeWithId(parentId, id, data, options = {}) {
+    let nodeId = this._appendNode(parentId, id, data, options)
+    if (nodeId == null) return false
 
-    let [mergeWithId, mergedData] = (() => {
-      if (!disableMerging) {
-        for (let child of parent.children) {
-          let mergedData = this.base.merger(child, data)
-          if (mergedData != null) return [child.id, mergedData]
-        }
+    if (nodeId !== id) {
+      // The table belongs to the base tree until we change it.
+      if (this._idAliases === this.base._idAliases) {
+        this._idAliases = new Map(this._idAliases)
       }
 
-      return [null, null]
-    })()
-
-    if (mergeWithId != null) {
-      let node = this.get(mergeWithId)
-      node.data = mergedData
-
-      if (id !== mergeWithId) {
-        this._idAliases[id] = mergeWithId
-      }
-    } else {
-      let node = {id, data, parentId, children: []}
-      parent.children.push(node)
-
-      this._nodeCache[id] = node
-      this._structureHashCache = null
-
-      if (
-        this._heightCache != null &&
-        this._getLevel(parentId) === this._heightCache - 1
-      ) {
-        this._heightCache++
-      }
+      this._idAliases.set(id, nodeId)
     }
 
     return true
+  }
+
+  // Returns the id of the node that holds the data afterwards, which is not
+  // `id` if it has been merged into an existing node.
+  _appendNode(parentId, id, data, {disableMerging} = {}) {
+    let parent = this.get(parentId)
+    if (parent == null) return null
+
+    if (!disableMerging) {
+      for (let child of parent.children) {
+        let mergedData = this.base.merger(child, data)
+        if (mergedData == null) continue
+
+        this.get(child.id).data = {...mergedData}
+        return child.id
+      }
+    }
+
+    let node = {id, data: {...data}, parentId: parent.id, children: []}
+    parent.children.push(node)
+
+    this._nodeCache.set(id, node)
+    this._structureHashCache = null
+
+    if (
+      this._heightCache != null &&
+      this._getLevel(parent.id) === this._heightCache - 1
+    ) {
+      this._heightCache++
+    }
+
+    return id
   }
 
   removeNode(id) {
@@ -118,11 +144,11 @@ class Draft {
     let parent = this.get(parentId)
     if (parent == null) return false
 
-    let index = parent.children.findIndex((child) => child.id === id)
+    let index = parent.children.findIndex((child) => child.id === node.id)
     if (index >= 0) parent.children.splice(index, 1)
     else return false
 
-    this._nodeCache[id] = null
+    this._forget(node)
     this._structureHashCache = null
     this._heightCache = null
 
@@ -143,12 +169,12 @@ class Draft {
     let parent = this.get(parentId)
     if (parent == null) return null
 
-    let index = parent.children.findIndex((child) => child.id === id)
+    let index = parent.children.findIndex((child) => child.id === node.id)
     if (index < 0) return null
 
     let newIndex = {
       left: Math.max(index - 1, 0),
-      right: Math.min(index + 1, parent.children.length),
+      right: Math.min(index + 1, parent.children.length - 1),
       main: 0,
     }[direction]
 
@@ -168,10 +194,11 @@ class Draft {
     let node = this.get(id)
     if (node == null) return false
 
+    this._forget(this.root, node.id)
+
     node.parentId = null
     this.root = node
 
-    this._passOnNodeCache = false
     this._heightCache = null
     this._structureHashCache = null
 

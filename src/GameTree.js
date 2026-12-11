@@ -1,19 +1,37 @@
 const Draft = require('./Draft')
 const hasher = require('./hasher')
 
+// A counter that starts above the numeric ids `root` already has.
+function getCounter(root) {
+  let id = null
+
+  return () => {
+    if (id == null) {
+      let stack = root == null ? [] : [root]
+      id = 0
+
+      while (stack.length > 0) {
+        let node = stack.pop()
+
+        if (Number.isFinite(node.id) && node.id >= id) {
+          id = Math.floor(node.id) + 1
+        }
+
+        for (let child of node.children || []) stack.push(child)
+      }
+    }
+
+    return id++
+  }
+}
+
 class GameTree {
   constructor({getId = null, merger = null, root = null} = {}) {
-    this.getId =
-      getId ||
-      (
-        (id = 0) =>
-        () =>
-          id++
-      )()
+    this.getId = getId || getCounter(root)
     this.merger = merger || (() => null)
 
     root = {
-      id: this.getId(),
+      id: root != null && root.id != null ? root.id : this.getId(),
       data: {},
       parentId: null,
       children: [],
@@ -21,43 +39,45 @@ class GameTree {
     }
 
     this.root = root
-    this._nodeCache = {}
-    this._idAliases = {}
+    this._nodeCache = new Map()
+    this._idAliases = new Map()
     this._heightCache = null
     this._hashCache = null
     this._structureHashCache = null
   }
 
   get(id) {
-    let node = null
-    if (id == null) return node
-    if (id in this._idAliases) return this.get(this._idAliases[id])
+    if (id == null) return null
+    if (this._idAliases.has(id)) return this.get(this._idAliases.get(id))
 
-    if (id in this._nodeCache) {
-      node = this._nodeCache[id]
-    } else {
-      let inner = (node) => {
-        this._nodeCache[node.id] = node
-        if (node.id === id) return node
+    // undefined if we haven't looked for it yet, null if it isn't in the tree
+    let node = this._nodeCache.get(id)
 
-        for (let child of node.children) {
-          let result = inner(child)
-          if (result != null) return result
+    if (node === undefined) {
+      let stack = [this.root]
+
+      while (stack.length > 0) {
+        let candidate = stack.pop()
+        this._nodeCache.set(candidate.id, candidate)
+
+        if (candidate.id === id) {
+          node = candidate
+          break
         }
 
-        return null
+        for (let i = candidate.children.length - 1; i >= 0; i--) {
+          stack.push(candidate.children[i])
+        }
       }
-
-      node = inner(this.root)
     }
 
     if (node == null) {
-      this._nodeCache[id] = null
+      this._nodeCache.set(id, null)
       return null
     }
 
     for (let child of node.children) {
-      this._nodeCache[child.id] = child
+      this._nodeCache.set(child.id, child)
     }
 
     return node
@@ -71,9 +91,9 @@ class GameTree {
     while (node.children.length === 1) {
       node = node.children[0]
 
-      this._nodeCache[node.id] = node
+      this._nodeCache.set(node.id, node)
       for (let child of node.children) {
-        this._nodeCache[child.id] = child
+        this._nodeCache.set(child.id, child)
       }
 
       yield node
@@ -92,7 +112,8 @@ class GameTree {
       root: draft.root,
     })
 
-    if (draft._passOnNodeCache) tree._nodeCache = draft._nodeCache
+    tree.root = draft.root
+    tree._nodeCache = draft._nodeCache
     tree._idAliases = draft._idAliases
     tree._structureHashCache = draft._structureHashCache
     tree._heightCache = draft._heightCache
@@ -103,31 +124,30 @@ class GameTree {
   navigate(id, step, currents) {
     let node = this.get(id)
 
-    if (node == null) return null
-    if (step === 0) return node
-    if (step < 0) return this.navigate(node.parentId, step + 1)
-
-    let nextId =
-      currents[node.id] != null
-        ? currents[node.id]
-        : node.children.length > 0
-          ? node.children[0].id
-          : null
-
-    if (nextId == null) return null
-    return this.navigate(nextId, step - 1, currents)
-  }
-
-  *listNodes() {
-    function* inner(node) {
-      yield node
-
-      for (let child of node.children) {
-        yield* inner(child)
+    for (let i = Math.abs(step); i > 0 && node != null; i--) {
+      if (step < 0) {
+        node = this.get(node.parentId)
+      } else if (currents[node.id] != null) {
+        node = this.get(currents[node.id])
+      } else {
+        node = node.children.length > 0 ? this.get(node.children[0].id) : null
       }
     }
 
-    yield* inner(this.root)
+    return node
+  }
+
+  *listNodes() {
+    let stack = [this.root]
+
+    while (stack.length > 0) {
+      let node = stack.pop()
+      yield node
+
+      for (let i = node.children.length - 1; i >= 0; i--) {
+        stack.push(node.children[i])
+      }
+    }
   }
 
   *listNodesHorizontally(startId, step) {
@@ -185,15 +205,15 @@ class GameTree {
   }
 
   *getSection(level) {
-    if (level < 0) return
-    if (level === 0) {
-      yield this.root
-      return
+    if (!Number.isInteger(level) || level < 0) return
+
+    let section = [this.root]
+
+    for (let i = 0; i < level && section.length > 0; i++) {
+      section = section.flatMap((node) => node.children)
     }
 
-    for (let parent of this.getSection(level - 1)) {
-      yield* parent.children
-    }
+    yield* section
   }
 
   getCurrentHeight(currents) {
@@ -213,33 +233,48 @@ class GameTree {
 
   getHeight() {
     if (this._heightCache == null) {
-      let inner = (node) => {
-        let max = 0
+      let height = 0
+      let section = [this.root]
 
-        for (let child of node.children) {
-          max = Math.max(max, inner(child))
-        }
-
-        return max + 1
+      while (section.length > 0) {
+        section = section.flatMap((node) => node.children)
+        height++
       }
 
-      this._heightCache = inner(this.root)
+      this._heightCache = height
     }
 
     return this._heightCache
   }
 
-  getStructureHash() {
-    if (this._structureHashCache == null) {
-      let hash = hasher.new()
+  // Hashes '[' + getValue(node) + ',' + the same for every child + ']'
+  _hash(getValue) {
+    let hash = hasher.new()
+    let result = null
+    let stack = [this.root]
 
-      let inner = (node) => {
-        hash('[' + JSON.stringify(node.id) + ',')
-        node.children.forEach(inner)
-        return hash(']')
+    while (stack.length > 0) {
+      let node = stack.pop()
+
+      if (node == null) {
+        result = hash(']')
+        continue
       }
 
-      this._structureHashCache = inner(this.root)
+      hash('[' + JSON.stringify(getValue(node)) + ',')
+      stack.push(null)
+
+      for (let i = node.children.length - 1; i >= 0; i--) {
+        stack.push(node.children[i])
+      }
+    }
+
+    return result
+  }
+
+  getStructureHash() {
+    if (this._structureHashCache == null) {
+      this._structureHashCache = this._hash((node) => node.id)
     }
 
     return (this._structureHashCache >>> 0) + ''
@@ -247,21 +282,15 @@ class GameTree {
 
   getHash() {
     if (this._hashCache == null) {
-      let hash = hasher.new()
-
-      let inner = (node) => {
-        hash('[' + JSON.stringify(node.data) + ',')
-        node.children.forEach(inner)
-        return hash(']')
-      }
-
-      this._hashCache = inner(this.root)
+      this._hashCache = this._hash((node) => node.data)
     }
 
     return (this._hashCache >>> 0) + ''
   }
 
   onCurrentLine(id, currents) {
+    if (this.get(id) == null) return false
+
     for (let node of this.listNodesVertically(id, -1, {})) {
       let {parentId} = node
 
